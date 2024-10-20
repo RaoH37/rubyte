@@ -1,4 +1,4 @@
-module Rubyte
+module Rubyc
   class Builder
     class FilesBuilder
       @nodes: Array[NodeBuilder::Node]

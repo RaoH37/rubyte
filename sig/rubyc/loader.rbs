@@ -1,4 +1,4 @@
-module Rubyte
+module Rubyc
   class Loader
     @input_path: String
 

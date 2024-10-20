@@ -1,4 +1,4 @@
-module Rubyte
+module Rubyc
   class Builder
     class NodeBuilder
       @abs_path: String

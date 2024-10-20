@@ -1,4 +1,4 @@
-module Rubyte
+module Rubyc
   class Builder
     class NameBuilder
       @package_name: String
