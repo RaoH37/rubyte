@@ -1,4 +1,4 @@
-module Rubyte
+module Rubyc
   class PackageInfo
     def self.build: (String package_path) -> void
 
