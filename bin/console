@@ -2,7 +2,12 @@
 # frozen_string_literal: true
 
 require 'bundler/setup'
+
+lib = File.expand_path('../lib/', __dir__)
+$LOAD_PATH.unshift lib unless $LOAD_PATH.include?(lib)
 require 'rubyte/core_ext'
+require 'rubyte/builder'
+puts "Rubyte.version=#{Rubyte.version}"
 
 # You can add fixtures and/or initialization code here to make experimenting
 # with your gem easier. You can also use a different console, if you like.

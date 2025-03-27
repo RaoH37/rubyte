@@ -4,8 +4,23 @@ require 'openssl'
 
 module Rubyte
   class PackageInfo
+    FILE_NAME = 'package.info'
+
     def self.build(package_path)
       Builder.new(package_path).generate
+    end
+
+    def self.read(package_path)
+      info_h = Hash[File.read(package_path).each_line.map { |line| line.chomp.split(' = ') }]
+      new(info_h['ruby.version'], info_h['rubyte.version'], info_h['package.sum'])
+    end
+
+    attr_reader :ruby_version, :rubyte_version, :package_sum
+
+    def initialize(ruby_version, rubyte_version, package_sum)
+      @ruby_version = ruby_version
+      @rubyte_version = rubyte_version
+      @package_sum = package_sum
     end
 
     class Builder
@@ -16,7 +31,7 @@ module Rubyte
       end
 
       def generate
-        File.open(File.join(@package_path, 'package.info'), 'w') do |file|
+        File.open(File.join(@package_path, FILE_NAME), 'w') do |file|
           file.write "ruby.version = #{RUBY_VERSION}\n"
           file.write "rubyte.version = #{Rubyte.version}\n"
           file.write "package.sum = {#{DIGEST}}#{package_sum}\n"
