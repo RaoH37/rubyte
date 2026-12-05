@@ -72,35 +72,34 @@ module Rubyte
 
         def build
           children_node_paths = []
-          converted_lines = []
-
-          File.read(@path).each_line do |line|
-            line.chomp!
-
-            if (require_match_result = line.match(REQUIRE_REGEX))
-              r_path_full = extract_require_match(require_match_result[:req], require_match_result[:path])
-
-              if File.file?(r_path_full)
-                children_node_paths << r_path_full
-
-                converted_lines << if require_match_result[:req] == REQUIRE_RELATIVE_METHOD_NAME
-                                     line.sub(REQUIRE_RELATIVE_METHOD_NAME, REQUIRE_PACK_METHOD_NAME)
-                                         .sub(require_match_result[:path], require_pack_path(r_path_full))
-                                   else
-                                     line.sub(REQUIRE_METHOD_NAME, REQUIRE_PACK_METHOD_NAME)
-                                   end
-              else
-                converted_lines << line
-              end
-            else
-              converted_lines << line
-            end
+          converted_lines = File.read(@path).each_line.map do |line|
+            convert_line(line.chomp, children_node_paths)
           end
 
           @converted_content = converted_lines.join("\n")
 
           children_node_paths.each do |child_node_path|
             Node.new(@builder, self, child_node_path)
+          end
+        end
+
+        def convert_line(line, children_node_paths)
+          match = line.match(REQUIRE_REGEX)
+          return line unless match
+
+          child_path = extract_require_match(match[:req], match[:path])
+          return line unless File.file?(child_path)
+
+          children_node_paths << child_path
+          rewrite_require(line, match, child_path)
+        end
+
+        def rewrite_require(line, match, child_path)
+          if match[:req] == REQUIRE_RELATIVE_METHOD_NAME
+            line.sub(REQUIRE_RELATIVE_METHOD_NAME, REQUIRE_PACK_METHOD_NAME)
+                .sub(match[:path], require_pack_path(child_path))
+          else
+            line.sub(REQUIRE_METHOD_NAME, REQUIRE_PACK_METHOD_NAME)
           end
         end
 
