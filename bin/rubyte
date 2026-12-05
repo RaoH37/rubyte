@@ -45,7 +45,9 @@ begin
   if options[:byte_file_path]
     Rubyte.load(options[:byte_file_path])
   elsif options[:file_or_dir_path]
-    puts Rubyte.generate(options[:file_or_dir_path], package_name: options[:package_name], record_dir_path: options[:record_dir_path])
+    puts Rubyte.generate(options[:file_or_dir_path],
+                         package_name: options[:package_name],
+                         record_dir_path: options[:record_dir_path])
   end
 rescue StandardError => e
   puts e.message

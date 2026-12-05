@@ -16,14 +16,11 @@ module Rubyte
     def load(input_path, load_path: nil)
       require_relative 'rubyte/loader' unless defined?(Rubyte::Loader)
 
-      input_path = input_path.to_path if input_path.respond_to?(:to_path)
-      load_path = load_path.to_path if load_path.respond_to?(:to_path)
-
+      input_path = to_path(input_path)
+      load_path = to_path(load_path) || File.dirname(input_path)
       logger.debug "load input_path=#{input_path} load_path=#{load_path}"
 
-      load_path ||= File.dirname(input_path)
       $LOAD_PATH.unshift(load_path) unless $LOAD_PATH.include?(load_path)
-
       Loader.call(input_path)
       true
     rescue Error => e
@@ -34,10 +31,11 @@ module Rubyte
     def generate(input_path, package_name: nil, record_dir_path: Dir.pwd)
       require_relative 'rubyte/builder' unless defined?(Rubyte::Builder)
 
-      input_path = input_path.to_path if input_path.respond_to?(:to_path)
-      record_dir_path = record_dir_path.to_path if record_dir_path.respond_to?(:to_path)
+      Builder.call(to_path(input_path), package_name: package_name, record_dir_path: to_path(record_dir_path))
+    end
 
-      Builder.call(input_path, package_name: package_name, record_dir_path: record_dir_path)
+    def to_path(obj)
+      obj.respond_to?(:to_path) ? obj.to_path : obj
     end
 
     def logger

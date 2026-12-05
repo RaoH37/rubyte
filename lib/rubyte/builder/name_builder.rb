@@ -35,8 +35,11 @@ module Rubyte
       end
 
       def suffix
-        delimiter = '.'
-        "#{RUBY_VERSION.split(delimiter)[0..1].join(delimiter)}_#{Rubyte.version.split(delimiter)[0..1].join(delimiter)}"
+        "#{minor_version(RUBY_VERSION)}_#{minor_version(Rubyte.version)}"
+      end
+
+      def minor_version(version)
+        version.split('.')[0..1].join('.')
       end
     end
   end

@@ -9,27 +9,21 @@ module Kernel
     Rubyte.logger.debug "require_pack=#{path}"
     path = path.to_path if path.respond_to? :to_path
 
-    pack_paths = pack_paths_with_extensions(path)
+    resolved_path = resolve_pack_path(path)
+    return unless resolved_path
 
-    rp = nil
+    load_pack(resolved_path)
+  end
 
-    pack_paths.each do |s|
-      $LOAD_PATH.each do |lp|
-        safe_lp = lp.dup
-        pack_path = File.expand_path(File.join(safe_lp, s))
-
-        if File.exist?(pack_path)
-          rp = pack_path
-          break
-        end
+  def resolve_pack_path(path)
+    pack_paths_with_extensions(path).each do |relative_path|
+      $LOAD_PATH.each do |load_path|
+        candidate = File.expand_path(File.join(load_path, relative_path))
+        return candidate if File.exist?(candidate)
       end
-
-      break if rp
     end
 
-    return unless rp
-
-    load_pack(rp)
+    nil
   end
 
   def load_pack(path)
