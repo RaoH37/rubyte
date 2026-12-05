@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'package_info'
+
 module Rubyte
   class Loader
     class << self
@@ -18,19 +20,43 @@ module Rubyte
       if File.file?(@input_path)
         load_file(@input_path)
       elsif input_package?
-        # todo vérifier le fichier package.info est loader le package
+        load_package
       else
-        Dir[File.join(@input_path, "*#{RUBYTE_EXTENSION}")].each do |path|
-          load_file(path)
-        end
+        load_directory(@input_path)
       end
     end
 
     def input_package?
-      # todo test si le input est un dossier de type package
+      File.directory?(@input_path) && File.file?(package_info_path)
     end
 
     private
+
+    def package_info_path
+      File.join(@input_path, PackageInfo::FILE_NAME)
+    end
+
+    def load_package
+      check_ruby_version!
+      $LOAD_PATH.unshift(@input_path) unless $LOAD_PATH.include?(@input_path)
+      load_directory(@input_path, recursive: true)
+    end
+
+    def check_ruby_version!
+      built_version = PackageInfo.read(package_info_path).ruby_version
+      return if built_version.nil? || same_minor?(built_version, RUBY_VERSION)
+
+      raise Error, "package built for ruby #{built_version}, running #{RUBY_VERSION}"
+    end
+
+    def same_minor?(left, right)
+      left.split('.')[0, 2] == right.split('.')[0, 2]
+    end
+
+    def load_directory(dir, recursive: false)
+      glob = recursive ? File.join(dir, '**', "*#{RUBYTE_EXTENSION}") : File.join(dir, "*#{RUBYTE_EXTENSION}")
+      Dir[glob].sort.each { |path| load_file(path) }
+    end
 
     def load_file(path)
       raise Error, "invalid file extension #{path}" unless File.extname(path) == RUBYTE_EXTENSION

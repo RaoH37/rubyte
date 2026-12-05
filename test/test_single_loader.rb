@@ -42,6 +42,11 @@ class TestSingleLoader < Minitest::Test
     assert defined?(Dog)
   end
 
-  # todo lancer un load sur un dossier
-  # todo lancer un load sur un package
+  def test_load_package_wrong_ruby_version
+    package_path = Dir.mktmpdir
+    info_path = File.join(package_path, Rubyte::PackageInfo::FILE_NAME)
+    File.write(info_path, "ruby.version = 1.0.0\nrubyte.version = 0.0.0\npackage.sum = {SHA256}deadbeef")
+
+    assert !Rubyte.load(package_path)
+  end
 end
