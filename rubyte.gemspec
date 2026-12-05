@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.summary = 'Tool to generate or load byte-coded Ruby project'
   spec.homepage = 'https://github.com/RaoH37/rubyte'
 
-  spec.required_ruby_version = '>= 3.1'
+  spec.required_ruby_version = '>= 3.3.14'
   spec.required_rubygems_version = '>= 1.8.11'
 
   spec.metadata['homepage_uri'] = spec.homepage
@@ -29,5 +29,5 @@ Gem::Specification.new do |spec|
   end
 
   spec.executables = ['rubyte']
-  spec.require_paths = ['lib', 'bin']
+  spec.require_paths = %w[lib bin]
 end
