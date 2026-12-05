@@ -13,6 +13,7 @@ module Rubyte
       def initialize(paths, abs_path)
         @abs_path = abs_path
         @nodes = []
+        @processed_paths = []
 
         paths.each do |path|
           Node.new(self, nil, path)
@@ -25,6 +26,14 @@ module Rubyte
         @nodes << node unless @nodes.include?(node)
       end
 
+      def processed?(path)
+        @processed_paths.include?(path)
+      end
+
+      def mark_processed(path)
+        @processed_paths << path
+      end
+
       class Node
         include Comparable
 
@@ -34,11 +43,12 @@ module Rubyte
           @builder = builder
           @parent = parent
           @path = path
-
-          @builder << self
-
           @dir_path = File.dirname @path
 
+          return if @builder.processed?(@path)
+
+          @builder.mark_processed(@path)
+          @builder << self
           build
         end
 

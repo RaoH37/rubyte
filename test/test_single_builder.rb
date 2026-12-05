@@ -30,5 +30,14 @@ class TestSingleBuilder < Minitest::Test
     assert path_base_names.include?(Rubyte::PackageInfo::FILE_NAME)
   end
 
+  def test_circular_requires
+    ruby_file_path = File.expand_path('./fixtures/circular/ping.rb', __dir__)
+    built_dir_path = Rubyte::Builder.call(ruby_file_path, package_name: 'ping')
+    path_base_names = Dir[File.join(built_dir_path, '*')].map { |path| File.basename(path) }
+
+    assert path_base_names.include?("ping#{Rubyte::RUBYTE_EXTENSION}")
+    assert path_base_names.include?("pong#{Rubyte::RUBYTE_EXTENSION}")
+  end
+
   # todo lancer un build sur un dossier
 end
