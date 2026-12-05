@@ -3,7 +3,7 @@
 module Rubyte
   class Builder
     class NodeBuilder
-      REQUIRE_REGEX = %r{(\s*|\t*)*(?<req>require(_relative)?)(\s+\(|\s+|\()\s*('|")(?<path>(\w|/)+)('|")}
+      REQUIRE_REGEX = %r{(?:\s|\t)*(?<req>require(?:_relative)?)(?:\s+\(|\s+|\()\s*(?:'|")(?<path>(?:\w|/)+)(?:'|")}
       REQUIRE_METHOD_NAME = 'require'
       REQUIRE_RELATIVE_METHOD_NAME = 'require_relative'
       REQUIRE_PACK_METHOD_NAME = 'require_pack'
@@ -84,10 +84,8 @@ module Rubyte
                 children_node_paths << r_path_full
 
                 converted_lines << if require_match_result[:req] == REQUIRE_RELATIVE_METHOD_NAME
-                                     line.sub!(REQUIRE_RELATIVE_METHOD_NAME, REQUIRE_PACK_METHOD_NAME)
-                                     line.sub!(require_match_result[:path],
-                                               r_path_full.sub(@builder.abs_path, '')[1..-4])
-                                     line
+                                     line.sub(REQUIRE_RELATIVE_METHOD_NAME, REQUIRE_PACK_METHOD_NAME)
+                                         .sub(require_match_result[:path], require_pack_path(r_path_full))
                                    else
                                      line.sub(REQUIRE_METHOD_NAME, REQUIRE_PACK_METHOD_NAME)
                                    end
@@ -104,6 +102,12 @@ module Rubyte
           children_node_paths.each do |child_node_path|
             Node.new(@builder, self, child_node_path)
           end
+        end
+
+        def require_pack_path(child_path)
+          relative = child_path.sub(@builder.abs_path, '')
+          relative = relative[1..] if relative.start_with?(File::SEPARATOR)
+          relative.delete_suffix(RUBY_EXTENSION)
         end
 
         def extract_require_match(r_type, r_path)
