@@ -42,6 +42,15 @@ class TestSingleLoader < Minitest::Test
     assert defined?(Dog)
   end
 
+  def test_load_package_tampered
+    ruby_file_path = File.expand_path('./fixtures/dog.rb', __dir__)
+    package_path = Rubyte.generate(ruby_file_path, package_name: 'dog')
+    rbyte_path = Dir[File.join(package_path, "*#{Rubyte::RUBYTE_EXTENSION}")].first
+    File.binwrite(rbyte_path, "#{File.binread(rbyte_path)}tampered")
+
+    assert !Rubyte.load(package_path)
+  end
+
   def test_load_package_wrong_ruby_version
     package_path = Dir.mktmpdir
     info_path = File.join(package_path, Rubyte::PackageInfo::FILE_NAME)

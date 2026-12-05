@@ -38,6 +38,7 @@ module Rubyte
 
     def load_package
       check_ruby_version!
+      PackageInfo.verify!(@input_path)
       $LOAD_PATH.unshift(@input_path) unless $LOAD_PATH.include?(@input_path)
       load_directory(@input_path, recursive: true)
     end
