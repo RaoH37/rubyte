@@ -2,6 +2,7 @@
 
 require_relative 'test_helper'
 require 'rubyte/core_ext'
+require 'tmpdir'
 
 class TestSingleLoader < Minitest::Test
   def test_load
@@ -20,6 +21,13 @@ class TestSingleLoader < Minitest::Test
   def test_load_wrong_extension
     ruby_file_path = File.expand_path('./fixtures/dog.rb', __dir__)
     assert !Rubyte.load(ruby_file_path)
+  end
+
+  def test_load_corrupted_binary
+    corrupted_path = File.join(Dir.mktmpdir, "corrupted#{Rubyte::RUBYTE_EXTENSION}")
+    File.binwrite(corrupted_path, 'not a valid instruction sequence')
+
+    assert !Rubyte.load(corrupted_path)
   end
 
   def test_load_package

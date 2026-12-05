@@ -33,11 +33,15 @@ module Rubyte
     private
 
     def load_file(path)
-      raise Error, 'invalid file extension' unless File.extname(path) == RUBYTE_EXTENSION
+      raise Error, "invalid file extension #{path}" unless File.extname(path) == RUBYTE_EXTENSION
 
-      byte_code = IO.binread path
-      instruction = RubyVM::InstructionSequence.load_from_binary byte_code
-      instruction.eval
+      load_binary(IO.binread(path), path).eval
+    end
+
+    def load_binary(byte_code, path)
+      RubyVM::InstructionSequence.load_from_binary byte_code
+    rescue StandardError => e
+      raise Error, "unable to load #{path}: #{e.message}"
     end
   end
 end
