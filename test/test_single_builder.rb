@@ -29,4 +29,6 @@ class TestSingleBuilder < Minitest::Test
     assert path_base_names.include?("dog#{Rubyte::RUBYTE_EXTENSION}")
     assert path_base_names.include?(Rubyte::PackageInfo::FILE_NAME)
   end
+
+  # todo lancer un build sur un dossier
 end

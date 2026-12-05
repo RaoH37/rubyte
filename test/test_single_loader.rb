@@ -5,6 +5,8 @@ require 'rubyte/core_ext'
 
 class TestSingleLoader < Minitest::Test
   def test_load
+    Object.send(:remove_const, :Dog) if defined?(Dog)
+
     assert !defined?(Dog)
 
     ruby_file_path = File.expand_path('./fixtures/dog.rb', __dir__)
@@ -14,4 +16,24 @@ class TestSingleLoader < Minitest::Test
 
     assert defined?(Dog)
   end
+
+  def test_load_wrong_extension
+    ruby_file_path = File.expand_path('./fixtures/dog.rb', __dir__)
+    assert !Rubyte.load(ruby_file_path)
+  end
+
+  def test_load_package
+    Object.send(:remove_const, :Dog) if defined?(Dog)
+
+    assert !defined?(Dog)
+
+    ruby_file_path = File.expand_path('./fixtures/dog.rb', __dir__)
+    package_path = Rubyte.generate(ruby_file_path, package_name: 'dog')
+    assert Rubyte.load(package_path)
+
+    assert defined?(Dog)
+  end
+
+  # todo lancer un load sur un dossier
+  # todo lancer un load sur un package
 end

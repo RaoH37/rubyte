@@ -6,8 +6,8 @@ module Rubyte
   class PackageInfo
     FILE_NAME = 'package.info'
 
-    def self.build(package_path)
-      Builder.new(package_path).generate
+    def self.build(package_name, package_path)
+      Builder.new(package_name, package_path).generate
     end
 
     def self.read(package_path)
@@ -26,7 +26,8 @@ module Rubyte
     class Builder
       DIGEST = 'SHA256'
 
-      def initialize(package_path)
+      def initialize(package_name, package_path)
+        @package_name = package_name
         @package_path = package_path
       end
 
@@ -34,7 +35,8 @@ module Rubyte
         File.open(File.join(@package_path, FILE_NAME), 'w') do |file|
           file.write "ruby.version = #{RUBY_VERSION}\n"
           file.write "rubyte.version = #{Rubyte.version}\n"
-          file.write "package.sum = {#{DIGEST}}#{package_sum}\n"
+          file.write "package.name = #{@package_name}\n"
+          file.write "package.sum = {#{DIGEST}}#{package_sum}"
         end
       end
 
