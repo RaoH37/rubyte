@@ -62,7 +62,18 @@ module Rubyte
     def load_file(path)
       raise Error, "invalid file extension #{path}" unless File.extname(path) == RUBYTE_EXTENSION
 
-      load_binary(IO.binread(path), path).eval
+      expanded_path = File.expand_path(path)
+      return if Rubyte.loaded_packs.include?(expanded_path)
+
+      eval_once(load_binary(IO.binread(path), path), expanded_path)
+    end
+
+    def eval_once(instruction_sequence, expanded_path)
+      Rubyte.loaded_packs << expanded_path
+      instruction_sequence.eval
+    rescue StandardError, ScriptError
+      Rubyte.loaded_packs.delete(expanded_path)
+      raise
     end
 
     def load_binary(byte_code, path)

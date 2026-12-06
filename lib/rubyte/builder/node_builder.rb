@@ -3,20 +3,19 @@
 module Rubyte
   class Builder
     class NodeBuilder
-      REQUIRE_REGEX = %r{(?:\s|\t)*(?<req>require(?:_relative)?)(?:\s+\(|\s+|\()\s*(?:'|")(?<path>(?:\w|/)+)(?:'|")}
-      REQUIRE_METHOD_NAME = 'require'
+      REQUIRE_REGEX = %r{(?:\s|\t)*(?<req>require(?:_relative)?)(?:\s+\(|\s+|\()\s*(?:'|")(?<path>[\w./-]+)(?:'|")}
       REQUIRE_RELATIVE_METHOD_NAME = 'require_relative'
       REQUIRE_PACK_METHOD_NAME = 'require_pack'
 
       attr_reader :nodes, :abs_path
 
       def initialize(paths, abs_path)
-        @abs_path = abs_path
+        @abs_path = File.expand_path(abs_path)
         @nodes = []
         @processed_paths = []
 
         paths.each do |path|
-          Node.new(self, nil, path)
+          Node.new(self, nil, File.expand_path(path))
         end
       end
 
@@ -24,6 +23,10 @@ module Rubyte
         raise Error, 'Only Node can be added' unless node.is_a?(Node)
 
         @nodes << node unless @nodes.include?(node)
+      end
+
+      def relative_path_of(path)
+        path.delete_prefix(@abs_path).delete_prefix(File::SEPARATOR)
       end
 
       def processed?(path)
@@ -61,9 +64,7 @@ module Rubyte
         end
 
         def relative_path
-          @relative_path ||= @path.sub(@builder.abs_path, '').tap do |str|
-            str[0] = '' if str[0] == '/'
-          end
+          @relative_path ||= @builder.relative_path_of(@path)
         end
 
         def <=>(other)
@@ -95,18 +96,11 @@ module Rubyte
         end
 
         def rewrite_require(line, match, child_path)
-          if match[:req] == REQUIRE_RELATIVE_METHOD_NAME
-            line.sub(REQUIRE_RELATIVE_METHOD_NAME, REQUIRE_PACK_METHOD_NAME)
-                .sub(match[:path], require_pack_path(child_path))
-          else
-            line.sub(REQUIRE_METHOD_NAME, REQUIRE_PACK_METHOD_NAME)
-          end
-        end
-
-        def require_pack_path(child_path)
-          relative = child_path.sub(@builder.abs_path, '')
-          relative = relative[1..] if relative.start_with?(File::SEPARATOR)
-          relative.delete_suffix(RUBY_EXTENSION)
+          line[0...match.begin(:req)] +
+            REQUIRE_PACK_METHOD_NAME +
+            line[match.end(:req)...match.begin(:path)] +
+            @builder.relative_path_of(child_path).delete_suffix(RUBY_EXTENSION) +
+            line[match.end(:path)..]
         end
 
         def extract_require_match(r_type, r_path)
@@ -120,11 +114,8 @@ module Rubyte
         end
 
         def require_full_path(r_type, r_path_with_extension)
-          if r_type == REQUIRE_RELATIVE_METHOD_NAME
-            File.join(@dir_path, r_path_with_extension)
-          else
-            File.join(@builder.abs_path, r_path_with_extension)
-          end
+          base_path = r_type == REQUIRE_RELATIVE_METHOD_NAME ? @dir_path : @builder.abs_path
+          File.expand_path(r_path_with_extension, base_path)
         end
 
         def to_s

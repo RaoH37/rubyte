@@ -2,7 +2,7 @@
 
 module Kernel
   def loaded_packs
-    @loaded_packs ||= []
+    Rubyte.loaded_packs
   end
 
   def require_pack(path)
@@ -30,7 +30,6 @@ module Kernel
     return if loaded_packs.include?(path)
 
     Rubyte.load(path)
-    loaded_packs << path
   end
 
   def pack_paths_with_extensions(path)

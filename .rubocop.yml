@@ -9,3 +9,7 @@ Style/Documentation:
 
 Style/CommentAnnotation:
   Enabled: false
+
+Metrics/ClassLength:
+  Exclude:
+    - test/**/*

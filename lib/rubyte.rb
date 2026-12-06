@@ -12,6 +12,10 @@ module Rubyte
   class << self
     def suffixes = ['.rbyte'].freeze
 
+    def loaded_packs
+      @loaded_packs ||= []
+    end
+
     def load(input_path, load_path: nil)
       require_relative 'rubyte/loader' unless defined?(Rubyte::Loader)
 

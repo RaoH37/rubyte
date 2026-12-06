@@ -16,8 +16,8 @@ module Rubyte
     def initialize(input_path, package_name: nil, record_dir_path: nil)
       raise Error, "no such file or directory #{input_path}" unless File.exist?(input_path)
 
+      input_path = File.expand_path(input_path)
       node_paths, dir_input_path = node_builder_settings(input_path)
-      # @package_name = package_name || File.basename(dir_input_path)
       @package_name = package_name || build_package_name(input_path)
       @package_path = NameBuilder.call(@package_name, record_dir_path)
       @node_builder = NodeBuilder.new(node_paths, dir_input_path)
