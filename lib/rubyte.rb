@@ -52,7 +52,7 @@ module Rubyte
     end
 
     def logger
-      @logger ||= Logger.new($stdout).tap do |log|
+      @logger ||= Logger.new($stderr).tap do |log|
         log.level = Logger::INFO
         log.formatter = proc do |severity, _datetime, _progname, msg|
           "#{severity} - #{msg}\n"

@@ -5,52 +5,62 @@ lib = File.expand_path('../lib', __dir__)
 $LOAD_PATH.unshift lib unless $LOAD_PATH.include?(lib)
 
 require 'rubyte/core_ext'
-require 'optionparser'
+require 'optparse'
 
-options = {
-  byte_file_path: nil,
-  file_or_dir_path: nil,
-  record_dir_path: nil,
-  package_name: nil
-}
+options = {}
 
 parser = OptionParser.new do |opts|
   opts.banner = "Usage: #{File.basename($PROGRAM_NAME)} v#{Rubyte.version} [options]"
+  opts.version = Rubyte.version
 
-  opts.on('--load PATH', String, 'byte file to load') do |byte_file_path|
-    options[:byte_file_path] = byte_file_path
+  opts.on('--load PATH', String, 'load a .rbyte file or a package directory') do |path|
+    options[:load_path] = path
   end
 
-  opts.on('--generate PATH', String, 'file or directory to compile') do |file_or_dir_path|
-    options[:file_or_dir_path] = file_or_dir_path
+  opts.on('--generate PATH', String, 'compile a Ruby file or directory into a package') do |path|
+    options[:generate_path] = path
   end
 
-  opts.on('--record-path PATH', String, 'directory to record compiled file') do |file_or_dir_output_path|
-    options[:record_dir_path] = file_or_dir_output_path
+  opts.on('--record-path PATH', String, 'directory where the package is written (default: current directory)') do |path|
+    options[:record_dir_path] = path
   end
 
-  opts.on('--package-name NAME', String, 'package name') do |name|
+  opts.on('--package-name NAME', String, 'package name (default: name of the compiled file or directory)') do |name|
     options[:package_name] = name
   end
 
-  opts.on('--debug', 'active debug mode') do
+  opts.on('--debug', 'enable debug logging and show error backtraces') do
+    options[:debug] = true
     Rubyte.logger.level = Logger::DEBUG
   end
 end
-parser.parse!
 
-exit 1 if options.values.compact.empty?
+usage_error = lambda do |message|
+  warn "#{File.basename($PROGRAM_NAME)}: #{message}" if message
+  warn parser.help
+  exit 1
+end
 
 begin
-  if options[:byte_file_path]
-    exit(2) unless Rubyte.load(options[:byte_file_path])
-  elsif options[:file_or_dir_path]
-    puts Rubyte.generate(options[:file_or_dir_path],
+  parser.parse!
+rescue OptionParser::ParseError => e
+  usage_error.call(e.message)
+end
+
+usage_error.call("unexpected argument: #{ARGV.join(' ')}") if ARGV.any?
+usage_error.call('--load and --generate cannot be used together') if options[:load_path] && options[:generate_path]
+usage_error.call(nil) unless options[:load_path] || options[:generate_path]
+
+begin
+  if options[:load_path]
+    exit(2) unless Rubyte.load(options[:load_path])
+  else
+    puts Rubyte.generate(options[:generate_path],
                          package_name: options[:package_name],
                          record_dir_path: options[:record_dir_path])
   end
-rescue StandardError => e
-  puts e.message
-  puts e.backtrace.join("\n")
+rescue StandardError, ScriptError => e
+  warn "#{e.class}: #{e.message}"
+  warn e.backtrace.join("\n") if options[:debug]
   exit(2)
 end
