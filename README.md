@@ -33,6 +33,29 @@ Usage: rubyte v1.0.0 [options]
 rubyte --generate /path/of/the/project
 ```
 
+#### What happens during generation
+
+1. **Entry points** — the given file, or every `*.rb` file at the top level of the given directory.
+2. **Dependency discovery** — each `require 'x'` (resolved from the project root) and `require_relative 'x'`
+   (resolved from the current file) pointing to a file of the project is followed recursively, each file once.
+   Requires of gems or of the standard library are left untouched.
+3. **Rewriting** — these local requires become `require_pack 'path/from/project/root'`, so that they resolve
+   against the package instead of the original sources.
+4. **Compilation** — each file is compiled to YARV bytecode (`RubyVM::InstructionSequence`) and written as a
+   `.rbyte` file, keeping the project tree.
+5. **Packaging** — everything is written to `<record-path>/dist/<name>_<ruby x.y>_<rubyte x.y>/` (current
+   directory by default, folder recreated on each run), along with a `package.info` file holding the Ruby
+   version, the Rubyte version, the package name and a SHA256 checksum of all `.rbyte` files.
+
+When loading a package, Rubyte checks this checksum and refuses to run bytecode built with another Ruby minor
+version.
+
+Limitations:
+
+- only requires written with a literal string are detected; dynamic requires and `autoload` are not;
+- files that are never required from an entry point are not included;
+- bytecode hides the source code but is not encryption: it can still be disassembled.
+
 ### Run a byte-coded project
 
 ```bash
@@ -52,21 +75,6 @@ or
 require 'rubyte/core_ext'
 $LOAD_PATH.unshift('/path/of/the/byte-coded/project')
 Rubyte.load 'byte-coded-file'
-```
-
-## Load byte-coded project in your Ruby project
-
-```ruby
-require 'rubyc/core_ext'
-Rubyc.load '/path/of/the/byte-coded/project/file'
-```
-
-or
-
-```ruby
-require 'rubyc/core_ext'
-$LOAD_PATH.unshift('/path/of/the/byte-coded/project')
-Rubyc.load 'byte-coded-file'
 ```
 
 ## Contributing
