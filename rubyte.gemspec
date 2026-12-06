@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative 'lib/rubyte'
+require_relative 'lib/rubyte/version'
 
 Gem::Specification.new do |spec|
   spec.name = 'rubyte'

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'logger'
+require 'rubyte/version'
 
 module Rubyte
   RUBY_EXTENSION = '.rb'
@@ -9,8 +10,6 @@ module Rubyte
   class Error < StandardError; end
 
   class << self
-    def version = File.read(File.expand_path('../VERSION', __dir__)).strip
-
     def suffixes = ['.rbyte'].freeze
 
     def load(input_path, load_path: nil)
