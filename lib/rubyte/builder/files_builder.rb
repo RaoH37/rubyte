@@ -12,7 +12,7 @@ module Rubyte
 
       def generate
         @nodes.each do |node|
-          FileBuilder.new(node, @package_path, @nodes.map(&:relative_path)).generate
+          FileBuilder.new(node, @package_path).generate
         end
       end
     end

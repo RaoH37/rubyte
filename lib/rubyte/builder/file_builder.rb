@@ -3,9 +3,8 @@
 module Rubyte
   class Builder
     class FileBuilder
-      def initialize(node, package_path, node_relative_paths)
+      def initialize(node, package_path)
         @node = node
-        @node_relative_paths = node_relative_paths
         @binary_path = File.join(package_path, node.relative_binary_path)
       end
 

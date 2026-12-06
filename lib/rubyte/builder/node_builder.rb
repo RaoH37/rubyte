@@ -9,7 +9,7 @@ module Rubyte
       PACK_METHOD_NAMES = { require: 'require_pack', autoload: 'autoload_pack' }.freeze
       PARENT_DIR_NAME = '__parent__'
 
-      attr_reader :nodes, :abs_path
+      attr_reader :nodes
 
       def initialize(paths, abs_path)
         @abs_path = File.expand_path(abs_path)
@@ -17,14 +17,14 @@ module Rubyte
         @processed_paths = []
 
         paths.each do |path|
-          Node.new(self, nil, File.expand_path(path))
+          Node.new(self, File.expand_path(path))
         end
       end
 
       def <<(node)
         raise Error, 'Only Node can be added' unless node.is_a?(Node)
 
-        @nodes << node unless @nodes.include?(node)
+        @nodes << node
       end
 
       def relative_path_of(path)
@@ -48,11 +48,10 @@ module Rubyte
       class Node
         include Comparable
 
-        attr_reader :path, :builder, :converted_content
+        attr_reader :path, :converted_content
 
-        def initialize(builder, parent, path)
+        def initialize(builder, path)
           @builder = builder
-          @parent = parent
           @path = path
           @dir_path = File.dirname @path
 
@@ -80,7 +79,7 @@ module Rubyte
         end
 
         def to_s
-          %(#<Rubyte::Builder::NodeBuilder path=#{@path}>)
+          %(#<Rubyte::Builder::NodeBuilder::Node path=#{@path}>)
         end
 
         def build
@@ -91,7 +90,7 @@ module Rubyte
           end
 
           @converted_content = apply_edits(source, targets.flat_map { |call, child_path| edits_for(call, child_path) })
-          targets.map(&:last).each { |child_path| Node.new(@builder, self, child_path) }
+          targets.map(&:last).each { |child_path| Node.new(@builder, child_path) }
         end
 
         private
