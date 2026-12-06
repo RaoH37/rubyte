@@ -4,6 +4,10 @@ It's a tool for transforming a ruby project into a byte-coded version.
 
 Rubyte allows you to generate a new version of your Ruby files and load them into other projects.
 
+## Requirements
+
+Ruby >= 3.3.14. A package can only be loaded by the same Ruby minor version as the one that generated it.
+
 ## Installation
 
 Install the gem and add to the application's Gemfile by executing:
@@ -20,17 +24,22 @@ After installation, Rubyte provides a `rubyte` executable to generate or run a b
 
 ```bash
 Usage: rubyte v1.0.0 [options]
-        --load PATH                  byte file to load
-        --generate PATH              file or directory to compile
-        --record-path PATH           directory to record compiled file
-        --package-name NAME          package name
-        --debug                      active debug mode
+        --load PATH                  load a .rbyte file or a package directory
+        --generate PATH              compile a Ruby file or directory into a package
+        --record-path PATH           directory where the package is written (default: current directory)
+        --package-name NAME          package name (default: name of the compiled file or directory)
+        --debug                      enable debug logging and show error backtraces
 ```
+
+`--version` prints the version. `--generate` prints the package path on stdout; logs and errors go to stderr.
+The exit status is `1` for a usage error and `2` when generation or loading fails.
 
 ### Generate a byte-coded version of a Ruby project
 
 ```bash
 rubyte --generate /path/of/the/project
+rubyte --generate app.rb --record-path /tmp --package-name myapp
+# => /tmp/dist/myapp_3.3_1.0
 ```
 
 #### What happens during generation
@@ -60,7 +69,8 @@ Limitations:
 
 - only requires whose path is known at build time are detected (literal string or the `File` forms above);
   dynamic requires such as `require "lib/#{name}"` are left untouched;
-- `__dir__` is `nil` in bytecode, so code using it for anything else than a detected require will not work;
+- `__dir__` is `nil` and `__FILE__` is `"<compiled>"` in bytecode, so code using them for anything else than a
+  detected require will not work;
 - files that are never required from an entry point are not included;
 - bytecode hides the source code but is not encryption: it can still be disassembled.
 
@@ -74,17 +84,26 @@ rubyte --load /path/of/the/byte-coded/project
 
 ```ruby
 require 'rubyte/core_ext'
-Rubyte.load '/path/of/the/byte-coded/project'            # whole package
-Rubyte.load '/path/of/the/byte-coded/project/file.rbyte' # single file
+Rubyte.load '/path/of/the/byte-coded/project'                # whole package
+Rubyte.load '/path/of/the/byte-coded/project/lib/file.rbyte' # one file and what it requires
 ```
 
-or, to resolve a file through `$LOAD_PATH` (like `require`):
+- Loading a package directory verifies `package.info`, then evaluates every `.rbyte` file of the package in
+  alphabetical order; each file runs only once, whatever the order of its requires.
+- Loading a single file evaluates it and the files it requires; the package root (the closest parent holding
+  `package.info`) is added to `$LOAD_PATH` so that its requires resolve.
+- `Rubyte.load` returns `true` on success and `false` (with an error log) if the package is invalid.
+
+To resolve a file through `$LOAD_PATH` (like `require`):
 
 ```ruby
 require 'rubyte/core_ext'
 $LOAD_PATH.unshift('/path/of/the/byte-coded/project')
-require_pack 'byte-coded-file'
+require_pack 'lib/byte-coded-file'
 ```
+
+Like `require`, `require_pack` returns `true` when the file is loaded, `false` when it was already loaded, and
+raises `LoadError` when it cannot be found.
 
 ## Contributing
 
