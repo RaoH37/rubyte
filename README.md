@@ -72,3 +72,7 @@ Rubyc.load 'byte-coded-file'
 ## Contributing
 
 Bug reports and pull requests are welcome on GitHub at https://github.com/RaoH37/rubyte.
+
+## License
+
+The gem is available as open source under the terms of the [MIT License](LICENSE).
