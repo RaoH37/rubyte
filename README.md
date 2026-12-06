@@ -36,11 +36,17 @@ rubyte --generate /path/of/the/project
 #### What happens during generation
 
 1. **Entry points** — the given file, or every `*.rb` file at the top level of the given directory.
-2. **Dependency discovery** — each `require 'x'` (resolved from the project root) and `require_relative 'x'`
-   (resolved from the current file) pointing to a file of the project is followed recursively, each file once.
-   Requires of gems or of the standard library are left untouched.
-3. **Rewriting** — these local requires become `require_pack 'path/from/project/root'`, so that they resolve
-   against the package instead of the original sources.
+2. **Dependency discovery** — the sources are parsed (Prism) and every `require`, `require_relative` and
+   `autoload` call pointing to a file of the project is followed recursively, each file once:
+   - `require 'x'` is resolved from the project root, then from its `lib/` directory;
+   - `require_relative 'x'` is resolved from the current file;
+   - `File.expand_path('x', __dir__)`, `File.expand_path('../x', __FILE__)` and `File.join(__dir__, 'x')`
+     (or `File.dirname(__FILE__)`) are resolved like `require_relative`.
+
+   Requires in comments or strings are ignored, and requires of gems or of the standard library are left
+   untouched. Files outside the project root are stored under `__parent__/`.
+3. **Rewriting** — these local calls become `require_pack 'path/from/project/root'` (or `autoload_pack`), so
+   that they resolve against the package instead of the original sources.
 4. **Compilation** — each file is compiled to YARV bytecode (`RubyVM::InstructionSequence`) and written as a
    `.rbyte` file, keeping the project tree.
 5. **Packaging** — everything is written to `<record-path>/dist/<name>_<ruby x.y>_<rubyte x.y>/` (current
@@ -52,7 +58,9 @@ version.
 
 Limitations:
 
-- only requires written with a literal string are detected; dynamic requires and `autoload` are not;
+- only requires whose path is known at build time are detected (literal string or the `File` forms above);
+  dynamic requires such as `require "lib/#{name}"` are left untouched;
+- `__dir__` is `nil` in bytecode, so code using it for anything else than a detected require will not work;
 - files that are never required from an entry point are not included;
 - bytecode hides the source code but is not encryption: it can still be disassembled.
 

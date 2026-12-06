@@ -44,15 +44,15 @@ class TestKernelRequire < Minitest::Test
   end
 
   def test_require_pack_loads_only_once
-    require_pack('animal')
+    assert require_pack('animal')
     Object.send(:remove_const, :Animal)
-    require_pack('animal')
+    refute require_pack('animal')
 
     refute defined?(Animal)
   end
 
-  def test_require_pack_unknown_returns_nil
-    assert_nil require_pack('unknown')
+  def test_require_pack_unknown_raises_load_error
+    assert_raises(LoadError) { require_pack('unknown') }
     assert_empty loaded_packs
   end
 end

@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require 'pathname'
+require_relative 'require_collector'
+
 module Rubyte
   class Builder
     class NodeBuilder
-      REQUIRE_REGEX = %r{(?:\s|\t)*(?<req>require(?:_relative)?)(?:\s+\(|\s+|\()\s*(?:'|")(?<path>[\w./-]+)(?:'|")}
-      REQUIRE_RELATIVE_METHOD_NAME = 'require_relative'
-      REQUIRE_PACK_METHOD_NAME = 'require_pack'
+      PACK_METHOD_NAMES = { require: 'require_pack', autoload: 'autoload_pack' }.freeze
+      PARENT_DIR_NAME = '__parent__'
 
       attr_reader :nodes, :abs_path
 
@@ -26,7 +28,13 @@ module Rubyte
       end
 
       def relative_path_of(path)
-        path.delete_prefix(@abs_path).delete_prefix(File::SEPARATOR)
+        Pathname.new(path).relative_path_from(@abs_path).each_filename
+                .map { |part| part == '..' ? PARENT_DIR_NAME : part }
+                .join(File::SEPARATOR)
+      end
+
+      def require_base_paths
+        @require_base_paths ||= [@abs_path, File.join(@abs_path, 'lib')]
       end
 
       def processed?(path)
@@ -71,55 +79,57 @@ module Rubyte
           @path <=> other.path
         end
 
-        def build
-          children_node_paths = []
-          converted_lines = File.read(@path).each_line.map do |line|
-            convert_line(line.chomp, children_node_paths)
-          end
-
-          @converted_content = converted_lines.join("\n")
-
-          children_node_paths.each do |child_node_path|
-            Node.new(@builder, self, child_node_path)
-          end
-        end
-
-        def convert_line(line, children_node_paths)
-          match = line.match(REQUIRE_REGEX)
-          return line unless match
-
-          child_path = extract_require_match(match[:req], match[:path])
-          return line unless File.file?(child_path)
-
-          children_node_paths << child_path
-          rewrite_require(line, match, child_path)
-        end
-
-        def rewrite_require(line, match, child_path)
-          line[0...match.begin(:req)] +
-            REQUIRE_PACK_METHOD_NAME +
-            line[match.end(:req)...match.begin(:path)] +
-            @builder.relative_path_of(child_path).delete_suffix(RUBY_EXTENSION) +
-            line[match.end(:path)..]
-        end
-
-        def extract_require_match(r_type, r_path)
-          r_path_with_extension = if r_path.end_with?(RUBY_EXTENSION)
-                                    r_path
-                                  else
-                                    "#{r_path}#{RUBY_EXTENSION}"
-                                  end
-
-          require_full_path(r_type, r_path_with_extension)
-        end
-
-        def require_full_path(r_type, r_path_with_extension)
-          base_path = r_type == REQUIRE_RELATIVE_METHOD_NAME ? @dir_path : @builder.abs_path
-          File.expand_path(r_path_with_extension, base_path)
-        end
-
         def to_s
           %(#<Rubyte::Builder::NodeBuilder path=#{@path}>)
+        end
+
+        def build
+          source = File.read(@path)
+          targets = RequireCollector.call(source, @path).filter_map do |call|
+            child_path = target_path(call)
+            [call, child_path] if child_path
+          end
+
+          @converted_content = apply_edits(source, targets.flat_map { |call, child_path| edits_for(call, child_path) })
+          targets.map(&:last).each { |child_path| Node.new(@builder, self, child_path) }
+        end
+
+        private
+
+        def target_path(call)
+          base_paths(call).map { |base_path| with_ruby_extension(File.expand_path(call.path, base_path)) }
+                          .find { |path| File.file?(path) }
+        end
+
+        def base_paths(call)
+          case call.base
+          when :dir then [@dir_path]
+          when :file then [@path]
+          else @builder.require_base_paths
+          end
+        end
+
+        def with_ruby_extension(path)
+          path.end_with?(RUBY_EXTENSION) ? path : "#{path}#{RUBY_EXTENSION}"
+        end
+
+        def edits_for(call, child_path)
+          pack_path = @builder.relative_path_of(child_path).delete_suffix(RUBY_EXTENSION)
+          [[call.method_loc, PACK_METHOD_NAMES.fetch(call.kind)], argument_edit(call.argument, pack_path)]
+        end
+
+        def argument_edit(argument, value)
+          if argument.is_a?(Prism::StringNode) && argument.opening_loc && !value.match?(/['"\\#]/)
+            [argument.content_loc, value]
+          else
+            [argument.location, value.inspect]
+          end
+        end
+
+        def apply_edits(source, edits)
+          edits.sort_by { |location, _| -location.start_offset }.each_with_object(source.dup) do |(location, text), out|
+            out.bytesplice(location.start_offset, location.length, text)
+          end
         end
       end
     end

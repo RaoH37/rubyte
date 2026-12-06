@@ -68,6 +68,7 @@ module RubyteTestHelper
       Object.send(:remove_const, name) if Object.const_defined?(name, false)
     end
     Rubyte.loaded_packs.clear
+    Rubyte.pack_autoloads.clear
   end
 end
 

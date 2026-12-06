@@ -16,11 +16,21 @@ module Rubyte
       @loaded_packs ||= []
     end
 
+    def pack_autoloads
+      @pack_autoloads ||= Hash.new { |hash, feature| hash[feature] = [] }
+    end
+
+    def release_pack_autoloads(feature)
+      pack_autoloads.delete(feature)&.each do |namespace, name|
+        namespace.send(:remove_const, name) if namespace.autoload?(name, false)
+      end
+    end
+
     def load(input_path, load_path: nil)
       require_relative 'rubyte/loader' unless defined?(Rubyte::Loader)
 
       input_path = to_path(input_path)
-      load_path = to_path(load_path) || File.dirname(input_path)
+      load_path = to_path(load_path) || Loader.default_load_path(input_path)
       logger.debug "load input_path=#{input_path} load_path=#{load_path}"
 
       $LOAD_PATH.unshift(load_path) unless $LOAD_PATH.include?(load_path)

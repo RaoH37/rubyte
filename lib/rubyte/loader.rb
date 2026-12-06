@@ -8,6 +8,25 @@ module Rubyte
       def call(input_path)
         new(input_path).load
       end
+
+      def default_load_path(input_path)
+        return File.dirname(input_path) unless File.file?(input_path)
+
+        package_root(File.dirname(File.expand_path(input_path))) || File.dirname(input_path)
+      end
+
+      private
+
+      def package_root(dir)
+        loop do
+          return dir if File.file?(File.join(dir, PackageInfo::FILE_NAME))
+
+          parent = File.dirname(dir)
+          return if parent == dir
+
+          dir = parent
+        end
+      end
     end
 
     def initialize(input_path)
