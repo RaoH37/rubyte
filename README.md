@@ -66,15 +66,16 @@ rubyte --load /path/of/the/byte-coded/project
 
 ```ruby
 require 'rubyte/core_ext'
-Rubyte.load '/path/of/the/byte-coded/project/file'
+Rubyte.load '/path/of/the/byte-coded/project'            # whole package
+Rubyte.load '/path/of/the/byte-coded/project/file.rbyte' # single file
 ```
 
-or
+or, to resolve a file through `$LOAD_PATH` (like `require`):
 
 ```ruby
 require 'rubyte/core_ext'
 $LOAD_PATH.unshift('/path/of/the/byte-coded/project')
-Rubyte.load 'byte-coded-file'
+require_pack 'byte-coded-file'
 ```
 
 ## Contributing
